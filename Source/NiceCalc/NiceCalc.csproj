@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net7.0-windows</TargetFramework>
+		<TargetFramework>net8.0-windows</TargetFramework>
 		<OutputType>WinExe</OutputType>
 		<UseWindowsForms>True</UseWindowsForms>
 		<StartupObject>NiceCalc.Program</StartupObject>
@@ -19,7 +19,7 @@
 
 	<PropertyGroup>
 		<MajorVersion Condition=" '$(MajorVersion)' == '' ">1</MajorVersion>
-		<MinorVersion Condition=" '$(MinorVersion)' == '' ">0</MinorVersion>
+		<MinorVersion Condition=" '$(MinorVersion)' == '' ">1</MinorVersion>
 		<PatchVersion Condition=" '$(PatchVersion)' == '' ">0</PatchVersion>
 
 		<Version>$(MajorVersion).$(MinorVersion).$(PatchVersion)</Version>
@@ -50,13 +50,9 @@
 		<PackageReference Include="ExtendedNumerics.BigDecimal" Version="3003.0.0.346" />
 		<PackageReference Include="ExtendedNumerics.BigRational" Version="3000.0.2.132" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+		<PackageReference Include="System.Management" Version="10.0.5" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<Reference Include="System.Management">
-		  <HintPath>..\..\..\..\..\.nuget\packages\system.management\6.0.0\lib\net6.0\System.Management.dll</HintPath>
-		</Reference>
-	</ItemGroup>
 
 	<ItemGroup>
 		<Compile Update="Properties\Resources.Designer.cs">
