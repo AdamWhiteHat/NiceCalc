@@ -18,7 +18,7 @@ namespace NiceCalc.Tokenization
 		public OperatorToken(char operation)
 		{
 			_symbol = operation;
-			ParameterCount = Functions.GetParameterCount(_symbol);
+			ParameterCount = 1;
 		}
 	}
 }

@@ -126,7 +126,6 @@ namespace NiceCalc
 			// tbInput
 			// 
 			this.tbInput.AcceptsTab = true;
-			this.tbInput.AutoCompleteCustomSource = null;
 			this.tbInput.Cursor = System.Windows.Forms.Cursors.Default;
 			this.tbInput.Dock = System.Windows.Forms.DockStyle.Fill;
 			this.tbInput.Location = new System.Drawing.Point(3, 3);

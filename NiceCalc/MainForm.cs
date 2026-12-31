@@ -13,301 +13,297 @@ using System.Collections;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using System.Management;
+using NiceCalc.Tokenization;
 
 namespace NiceCalc
 {
-	public partial class MainForm : Form
-	{
-		public CalculatorSession CalculatorSession;
+    public partial class MainForm : Form
+    {
+        public CalculatorSession CalculatorSession;
 
-		private Settings CurrentSettings;
-		private ObservableDictionary<string, string> _variables;
+        private Settings CurrentSettings;
+        private ObservableDictionary<string, string> _variables;
 
-		public MainForm()
-		{
-			InitializeComponent();
-		}
+        public MainForm()
+        {
+            InitializeComponent();
+        }
 
-		private void MainForm_Shown(object sender, System.EventArgs e)
-		{
-			string[] autocompleteItems = new string[]
-			{
-					"#",
-					"abs",
-					"ceil",
-					"cos",
-					"divisors",
-					"factor",
-					"factorial",
-					"floor",
-					"gcd",
-					"isprime",
-					"lcm",
-					"ln",
-					"logn",
-					"nextprime",
-					"nthroot",
-					"pi",
-					"previousprime",
-					"round",
-					"sign",
-					"sin",
-					"sqrt",
-					"tan",
-					"trunc"
-				};
-			tbInput.AutoCompleteCustomSource = autocompleteItems;
-
-			tbInput.KeyDown += tbInput_KeyDown;
-
-			CurrentSettings = new Settings();
-			CurrentSettings.Load();
-			LoadCurrentSetting(CurrentSettings);
-			RegisterSettingsEventHandles();
-		}
-
-		private void tbInput_KeyDown(object sender, KeyEventArgs e)
-		{
-			bool executeExpression = false;
-
-			if (e.KeyCode == Keys.F5)
-			{
-				executeExpression = true;
-			}
-			else if ((e.KeyCode == Keys.Enter) && e.Shift)
-			{
-				executeExpression = true;
-			}
-			else if ((e.KeyCode == Keys.Enter) && !(CurrentSettings.CtrlEnterForTotal ^ e.Control))
-			{
-				executeExpression = true;
-			}
-			else if (e.KeyCode == Keys.Escape)
-			{
-				if (!tbInput.IsSuggestionBoxVisible)
-				{
-					tbInput.Clear();
-					tbOutput.Clear();
-				}
-			}
-
-			if (executeExpression)
-			{
-				e.Handled = true;
-				e.SuppressKeyPress = true;
-				ProcessLines(tbInput.Lines);
-			}
-		}
+        private void MainForm_Shown(object sender, System.EventArgs e)
+        {
+            string[] autocompleteItems = new string[]
+            {
+                    "#",
+                    "abs",
+                    "ceil",
+                    "cos",
+                    "divisors",
+                    "factor",
+                    "factorial",
+                    "floor",
+                    "gcd",
+                    "isprime",
+                    "lcm",
+                    "ln",
+                    "logn",
+                    "nextprime",
+                    "nthroot",
+                    "pi",
+                    "previousprime",
+                    "round",
+                    "sign",
+                    "sin",
+                    "sqrt",
+                    "tan",
+                    "trunc"
+                };
 
 
-		private void ProcessLines(string[] lines)
-		{
-			tbOutput.Clear();
-			tbOutput.ClearUndo();
+            tbInput.SetAutocompleteSource(autocompleteItems);
 
-			if (CalculatorSession == null)
-			{
-				CalculatorSession = new CalculatorSession(cbPreferFractionsResult.Checked ? NumericType.Rational : NumericType.Real);
+            tbInput.KeyDown += tbInput_KeyDown;
 
-				listBoxVariables.Items.Clear();
+            CurrentSettings = new Settings();
+            CurrentSettings.Load();
+            LoadCurrentSetting(CurrentSettings);
+            RegisterSettingsEventHandles();
+        }
 
-				CalculatorSession.BindToList(this.listBoxVariables.Items);
+        private void tbInput_KeyDown(object sender, KeyEventArgs e)
+        {
+            bool executeExpression = false;
+
+            if (e.KeyCode == Keys.F5)
+            {
+                executeExpression = true;
+            }
+            else if ((e.KeyCode == Keys.Enter) && e.Shift)
+            {
+                executeExpression = true;
+            }
+            else if ((e.KeyCode == Keys.Enter) && !(CurrentSettings.CtrlEnterForTotal ^ e.Control))
+            {
+                executeExpression = true;
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                if (!tbInput.IsSuggestionBoxVisible)
+                {
+                    tbInput.Clear();
+                    tbOutput.Clear();
+                }
+            }
+
+            if (executeExpression)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                ProcessLines(tbInput.Lines);
+            }
+        }
 
 
-				//listBoxVariables.DataBindings.Add(new Binding("Items", CalculatorSession.Variables, null));
-				//listBoxVariables.DataSource = CalculatorSession.Variables.GetList(); // new BindingSource((IEnumerable<KeyValuePair<string, string>>)CalculatorSession.Variables, null);
-				//listBoxVariables.FormattingEnabled = true;
-				//listBoxVariables.Format += ListBoxVariables_Format;
+        private void ProcessLines(string[] lines)
+        {
+            tbOutput.Clear();
+            tbOutput.ClearUndo();
 
-				//_variables = calculatorSessionBindingSource.List;
+            if (CalculatorSession == null)
+            {
+                CalculatorSession = new CalculatorSession(cbPreferFractionsResult.Checked ? NumericType.Rational : NumericType.Real);
 
-			}
+                listBoxVariables.Items.Clear();
 
-			foreach (string line in lines)
-			{
-				if (!string.IsNullOrWhiteSpace(line))
-				{
-					List<string> expressions = new List<string>();
+                CalculatorSession.BindToList(this.listBoxVariables.Items);
+            }
 
-					bool multiExpressionedLine = line.Contains(';');
-					if (multiExpressionedLine)
-					{
-						expressions.AddRange(line.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
-					}
-					else
-					{
-						expressions.Add(line);
-					}
+            foreach (string line in lines)
+            {
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    List<string> expressions = new List<string>();
 
-					foreach (string expression in expressions)
-					{
-						int leftSpaces = expression.AsEnumerable().TakeWhile(c => char.IsWhiteSpace(c)).Count();
-						int rightSpaces = expression.AsEnumerable().Reverse().TakeWhile(c => char.IsWhiteSpace(c)).Count();
+                    bool multiExpressionedLine = line.Contains(';');
+                    if (multiExpressionedLine)
+                    {
+                        expressions.AddRange(line.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
+                    }
+                    else
+                    {
+                        expressions.Add(line);
+                    }
 
-						if (!multiExpressionedLine && CurrentSettings.CopyInputToOutput)
-						{
-							tbOutput.AppendText(expression + " = ");
-						}
+                    foreach (string expression in expressions)
+                    {
+                        int leftSpaces = expression.AsEnumerable().TakeWhile(c => char.IsWhiteSpace(c)).Count();
+                        int rightSpaces = expression.AsEnumerable().Reverse().TakeWhile(c => char.IsWhiteSpace(c)).Count();
 
-						try
-						{
-							string result = CalculatorSession.Eval(expression);
+                        if (!multiExpressionedLine && CurrentSettings.CopyInputToOutput)
+                        {
+                            tbOutput.AppendText(expression + " = ");
+                        }
 
-							if (leftSpaces > 0)
-							{
-								tbOutput.AppendText(new string(Enumerable.Repeat(' ', leftSpaces).ToArray()));
-							}
-							tbOutput.AppendText(result);
-							if (rightSpaces > 0)
-							{
-								tbOutput.AppendText(new string(Enumerable.Repeat(' ', rightSpaces).ToArray()));
-							}
+                        try
+                        {
+                            Token result = CalculatorSession.Eval(expression);
 
-							if (multiExpressionedLine)
-							{
-								tbOutput.AppendText(";");
-							}
-						}
-						catch (Exception ex)
-						{
-							tbOutput.AppendText(ex.ToString());
-						}
-					}
-				}
-				tbOutput.AppendText(Environment.NewLine);
-			}
-		}
+                            if (leftSpaces > 0)
+                            {
+                                tbOutput.AppendText(new string(Enumerable.Repeat(' ', leftSpaces).ToArray()));
+                            }
 
-		private void ListBoxVariables_Format(object sender, ListControlConvertEventArgs e)
-		{
-			KeyValuePair<string, string> item = (KeyValuePair<string, string>)e.ListItem;
-			e.Value = string.Format("{0}({1})", item.Key, item.Value);
-		}
+                            tbOutput.AppendText(result.ToString());
 
-		void BtnFunctionSimple_Click(object sender, EventArgs e)
-		{
-			Button btn = (Button)sender;
+                            if (rightSpaces > 0)
+                            {
+                                tbOutput.AppendText(new string(Enumerable.Repeat(' ', rightSpaces).ToArray()));
+                            }
 
-			int start = tbInput.SelectionStart;
-			int end = start + tbInput.SelectionLength;
+                            if (multiExpressionedLine)
+                            {
+                                tbOutput.AppendText(";");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            tbOutput.AppendText(ex.ToString());
+                        }
+                    }
+                }
+                tbOutput.AppendText(Environment.NewLine);
+            }
+        }
 
-			string text = tbInput.Text;
+        private void ListBoxVariables_Format(object sender, ListControlConvertEventArgs e)
+        {
+            KeyValuePair<string, string> item = (KeyValuePair<string, string>)e.ListItem;
+            e.Value = string.Format("{0}({1})", item.Key, item.Value);
+        }
 
-			int insertionLength = btn.Text.Length;
-			text = text.Insert(end, btn.Text);
+        void BtnFunctionSimple_Click(object sender, EventArgs e)
+        {
+            Button btn = (Button)sender;
 
-			tbInput.Text = text;
+            int start = tbInput.SelectionStart;
+            int end = start + tbInput.SelectionLength;
 
-			tbInput.SelectionStart = end + insertionLength;
-			tbInput.SelectionLength = 0;
+            string text = tbInput.Text;
 
-			tbInput.Focus();
-		}
+            int insertionLength = btn.Text.Length;
+            text = text.Insert(end, btn.Text);
 
-		void BtnFunctionParameterize_Click(object sender, EventArgs e)
-		{
-			Button btn = (Button)sender;
+            tbInput.Text = text;
 
-			int start = tbInput.SelectionStart;
-			int end = start + tbInput.SelectionLength;
+            tbInput.SelectionStart = end + insertionLength;
+            tbInput.SelectionLength = 0;
 
-			string text = tbInput.Text;
+            tbInput.Focus();
+        }
 
-			text = text.Insert(end, ")");
-			text = text.Insert(start, btn.Text + "(");
+        void BtnFunctionParameterize_Click(object sender, EventArgs e)
+        {
+            Button btn = (Button)sender;
 
-			tbInput.Text = text;
+            int start = tbInput.SelectionStart;
+            int end = start + tbInput.SelectionLength;
 
-			int restoreLocation = text.IndexOf('(', start) + 1;
-			tbInput.SelectionStart = restoreLocation;
-			tbInput.SelectionLength = 0;
+            string text = tbInput.Text;
 
-			tbInput.Focus();
-		}
+            text = text.Insert(end, ")");
+            text = text.Insert(start, btn.Text + "(");
 
-		private void cbExpandPanel_CheckedChanged(object sender, EventArgs e)
-		{
-			if (cbExpandPanel.Checked)
-			{
-				groupVariables.Size = groupVariables.MaximumSize;
-				cbExpandPanel.ImageIndex = 1;
-			}
-			else
-			{
-				groupVariables.Size = groupVariables.MinimumSize;
-				cbExpandPanel.ImageIndex = 0;
-			}
-		}
+            tbInput.Text = text;
 
-		#region CurrentSettings <=> UI Controls
+            int restoreLocation = text.IndexOf('(', start) + 1;
+            tbInput.SelectionStart = restoreLocation;
+            tbInput.SelectionLength = 0;
 
-		private void LoadCurrentSetting(Settings currentSettings)
-		{
-			this.Width = currentSettings.WindowWidth;
-			this.Height = currentSettings.WindowHeight;
-			Point location = new Point(currentSettings.WindowLocationX, currentSettings.WindowLocationY);
-			this.Location = location;
+            tbInput.Focus();
+        }
 
-			cbCopyInputToOutput.Checked = currentSettings.CopyInputToOutput;
-			cbCtrlEnterForTotal.Checked = currentSettings.CtrlEnterForTotal;
-			cbPreferFractionsResult.Checked = currentSettings.PreferFractionsResult;
+        private void cbExpandPanel_CheckedChanged(object sender, EventArgs e)
+        {
+            if (cbExpandPanel.Checked)
+            {
+                groupVariables.Size = groupVariables.MaximumSize;
+                cbExpandPanel.ImageIndex = 1;
+            }
+            else
+            {
+                groupVariables.Size = groupVariables.MinimumSize;
+                cbExpandPanel.ImageIndex = 0;
+            }
+        }
 
-			numericPrecision.Value = currentSettings.Precision;
-			BigDecimal.Precision = currentSettings.Precision;
+        #region CurrentSettings <=> UI Controls
 
-			int splitterDistance = splitContainer_LeftRight.Size.Width - splitContainer_LeftRight.SplitterWidth - CurrentSettings.RightPanelWidth;
-			splitContainer_LeftRight.SplitterDistance = splitterDistance;
-		}
+        private void LoadCurrentSetting(Settings currentSettings)
+        {
+            this.Width = currentSettings.WindowWidth;
+            this.Height = currentSettings.WindowHeight;
+            Point location = new Point(currentSettings.WindowLocationX, currentSettings.WindowLocationY);
+            this.Location = location;
 
-		private void RegisterSettingsEventHandles()
-		{
-			cbCopyInputToOutput.CheckedChanged += CbCopyInputToOutput_CheckedChanged;
-			cbCtrlEnterForTotal.CheckedChanged += CbCtrlEnterForTotal_CheckedChanged;
-			cbPreferFractionsResult.CheckedChanged += CbUseFractions_CheckedChanged;
-			numericPrecision.ValueChanged += NumericPrecision_ValueChanged;
-			FormClosing += MainForm_FormClosing;
-		}
+            cbCopyInputToOutput.Checked = currentSettings.CopyInputToOutput;
+            cbCtrlEnterForTotal.Checked = currentSettings.CtrlEnterForTotal;
+            cbPreferFractionsResult.Checked = currentSettings.PreferFractionsResult;
 
-		private void CbUseFractions_CheckedChanged(object sender, EventArgs e)
-		{
-			CurrentSettings.PreferFractionsResult = cbPreferFractionsResult.Checked;
-			CalculatorSession.PreferredOutputFormat = cbPreferFractionsResult.Checked ? NumericType.Rational : NumericType.Real;
-		}
+            numericPrecision.Value = currentSettings.Precision;
+            BigDecimal.Precision = currentSettings.Precision;
 
-		private void CbCopyInputToOutput_CheckedChanged(object sender, EventArgs e)
-		{
-			CurrentSettings.CopyInputToOutput = cbCopyInputToOutput.Checked;
-		}
+            int splitterDistance = splitContainer_LeftRight.Size.Width - splitContainer_LeftRight.SplitterWidth - CurrentSettings.RightPanelWidth;
+            splitContainer_LeftRight.SplitterDistance = splitterDistance;
+        }
 
-		private void CbCtrlEnterForTotal_CheckedChanged(object sender, EventArgs e)
-		{
-			CurrentSettings.CtrlEnterForTotal = cbCtrlEnterForTotal.Checked;
-		}
+        private void RegisterSettingsEventHandles()
+        {
+            cbCopyInputToOutput.CheckedChanged += CbCopyInputToOutput_CheckedChanged;
+            cbCtrlEnterForTotal.CheckedChanged += CbCtrlEnterForTotal_CheckedChanged;
+            cbPreferFractionsResult.CheckedChanged += CbUseFractions_CheckedChanged;
+            numericPrecision.ValueChanged += NumericPrecision_ValueChanged;
+            FormClosing += MainForm_FormClosing;
+        }
 
-		private void NumericPrecision_ValueChanged(object sender, EventArgs e)
-		{
-			CurrentSettings.Precision = (int)numericPrecision.Value;
-			BigDecimal.Precision = CurrentSettings.Precision;
-		}
+        private void CbUseFractions_CheckedChanged(object sender, EventArgs e)
+        {
+            CurrentSettings.PreferFractionsResult = cbPreferFractionsResult.Checked;
+            CalculatorSession.PreferredOutputFormat = cbPreferFractionsResult.Checked ? NumericType.Rational : NumericType.Real;
+        }
 
-		private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
-		{
-			CurrentSettings.WindowLocationX = this.Location.X;
-			CurrentSettings.WindowLocationY = this.Location.Y;
-			CurrentSettings.WindowWidth = this.Width;
-			CurrentSettings.WindowHeight = this.Height;
+        private void CbCopyInputToOutput_CheckedChanged(object sender, EventArgs e)
+        {
+            CurrentSettings.CopyInputToOutput = cbCopyInputToOutput.Checked;
+        }
 
-			CurrentSettings.CopyInputToOutput = cbCopyInputToOutput.Checked;
-			CurrentSettings.CtrlEnterForTotal = cbCtrlEnterForTotal.Checked;
-			CurrentSettings.PreferFractionsResult = cbPreferFractionsResult.Checked;
+        private void CbCtrlEnterForTotal_CheckedChanged(object sender, EventArgs e)
+        {
+            CurrentSettings.CtrlEnterForTotal = cbCtrlEnterForTotal.Checked;
+        }
 
-			int rightPanelWidth = splitContainer_LeftRight.Size.Width - splitContainer_LeftRight.SplitterDistance - splitContainer_LeftRight.SplitterWidth;
-			CurrentSettings.RightPanelWidth = rightPanelWidth;
+        private void NumericPrecision_ValueChanged(object sender, EventArgs e)
+        {
+            CurrentSettings.Precision = (int)numericPrecision.Value;
+            BigDecimal.Precision = CurrentSettings.Precision;
+        }
 
-			CurrentSettings.Save();
-		}
+        private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            CurrentSettings.WindowLocationX = this.Location.X;
+            CurrentSettings.WindowLocationY = this.Location.Y;
+            CurrentSettings.WindowWidth = this.Width;
+            CurrentSettings.WindowHeight = this.Height;
 
-		#endregion
+            CurrentSettings.CopyInputToOutput = cbCopyInputToOutput.Checked;
+            CurrentSettings.CtrlEnterForTotal = cbCtrlEnterForTotal.Checked;
+            CurrentSettings.PreferFractionsResult = cbPreferFractionsResult.Checked;
 
-	}
+            int rightPanelWidth = splitContainer_LeftRight.Size.Width - splitContainer_LeftRight.SplitterDistance - splitContainer_LeftRight.SplitterWidth;
+            CurrentSettings.RightPanelWidth = rightPanelWidth;
+
+            CurrentSettings.Save();
+        }
+
+        #endregion
+
+    }
 }

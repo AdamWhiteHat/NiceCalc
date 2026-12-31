@@ -23,7 +23,7 @@ namespace NiceCalc.Execution
 	{
 		private static readonly string AllowedCharacters = Syntax.Numbers + Syntax.Operators + Syntax.Functions + " /";
 
-		public static NumberToken Evaluate(Queue<Token> postfixTokenQueue, NumericType numericType)
+		public static Token Evaluate(Queue<Token> postfixTokenQueue, NumericType numericType)
 		{
 			if (postfixTokenQueue == null || postfixTokenQueue.Count < 1)
 			{
@@ -51,7 +51,7 @@ namespace NiceCalc.Execution
 				Stack = new Stack<Token>();
 			}
 
-			public NumberToken Eval()
+			public Token Eval()
 			{
 				Token token;
 
@@ -123,11 +123,11 @@ namespace NiceCalc.Execution
 
 				if (Stack.Count == 1)
 				{
-					Token lastToken = Stack.Pop();
-					NumberToken result = lastToken as NumberToken;
-					if (result == null)
+					Token result = Stack.Pop();
+
+					if (result.TokenType != TokenType.Number && result.TokenType != TokenType.Literal)
 					{
-						throw new ParsingException($"The last token on the stack was not of type {nameof(NumberToken)}.", token: lastToken, stack: Stack);
+						throw new ParsingException($"Was expecting the last token on the stack to be of type {nameof(NumberToken)} or {nameof(LiteralToken)}.", token: result, stack: Stack);
 					}
 					return result;
 				}

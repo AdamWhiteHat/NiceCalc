@@ -19,21 +19,19 @@ using NiceCalc.Tokenization;
 
 namespace NiceCalc.Interpreter
 {
-	public static class InfixNotation
-	{
-		/// <summary>
-		/// Tokenizes, Parses and then Evaluates a (mostly) infix numerical expression.
-		/// "Mostly" means it also handles other syntactical constructions
-		/// that are not strictly infix, such as function calls, e.g. "sqrt(42)"
-		/// and the factorial notation, e.g. "42!"
-		/// </summary>
-		public static NumberToken Evaluate(List<Token> tokens, NumericType type)
-		{
-			Queue<Token> postFixTokenQueue = ShuntingYardConverter.Convert(tokens);
-			NumberToken result = PostfixNotation.Evaluate(postFixTokenQueue, type);
-			return result;
-		}
-
-
-	}
+    public static class InfixNotation
+    {
+        /// <summary>
+        /// Tokenizes, Parses and then Evaluates a (mostly) infix numerical expression.
+        /// "Mostly" means it also handles other syntactical constructions
+        /// that are not strictly infix, such as function calls, e.g. "sqrt(42)"
+        /// and the factorial notation, e.g. "42!"
+        /// </summary>
+        public static Token Evaluate(List<Token> tokens, NumericType type)
+        {
+            Queue<Token> postFixTokenQueue = ShuntingYardConverter.Convert(tokens);
+            Token result = PostfixNotation.Evaluate(postFixTokenQueue, type);
+            return result;
+        }
+    }
 }

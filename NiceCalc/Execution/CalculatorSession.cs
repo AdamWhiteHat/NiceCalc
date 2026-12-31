@@ -53,7 +53,7 @@ namespace NiceCalc.Execution
 			BoundList = null;
 		}
 
-		public NumberToken Eval(string expression)
+		public Token Eval(string expression)
 		{
 			LineNumber++;
 
@@ -91,21 +91,27 @@ namespace NiceCalc.Execution
 			BoundList = bindingList;
 		}
 
-		private NumberToken EvaluateAndAssign(string identifier, string assignmentExpression)
+		private Token EvaluateAndAssign(string identifier, string assignmentExpression)
 		{
-			NumberToken results = Evaluate(assignmentExpression);
+            Token results = Evaluate(assignmentExpression);
 
-			if (Variables.ContainsKey(identifier))
+            NumberToken numericResult = results as NumberToken;
+            if (numericResult == null)
+            {
+                throw new ParsingException($"The right-hand side of a variable assignment is expected to be of type {nameof(NumberToken)}, but was instead a {Enum.GetName(typeof(TokenType), results.TokenType)}.", token: results);
+            }
+
+            if (Variables.ContainsKey(identifier))
 			{
 				NumberToken value = Variables[identifier];
 				if (value != results)
 				{
-					Variables[identifier] = results;
+					Variables[identifier] = numericResult;
 				}
 			}
 			else
 			{
-				Variables.Add(identifier, results);
+				Variables.Add(identifier, numericResult);
 			}
 
 			if (BoundList != null)
@@ -132,7 +138,7 @@ namespace NiceCalc.Execution
 		}
 
 
-		private NumberToken Evaluate(string expression)
+		private Token Evaluate(string expression)
 		{
 			if (!string.IsNullOrWhiteSpace(expression))
 			{
@@ -173,7 +179,7 @@ namespace NiceCalc.Execution
 			}
 
 
-			NumberToken results = InfixNotation.Evaluate(tokens, PreferredOutputFormat);
+            Token results = InfixNotation.Evaluate(tokens, PreferredOutputFormat);
 			return results;
 		}
 
